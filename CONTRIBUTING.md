@@ -6,7 +6,7 @@ Thank you for helping build Tashkeel Kitab for iOS.
 
 1. Use Xcode 16 or newer on macOS.
 2. Open `TashkeelKitab.xcodeproj`.
-3. Select the `TashkeelKitab` scheme and run it on an iOS 17+ simulator.
+3. Select the `TashkeelKitab` scheme and run it on an iOS 16+ simulator.
 4. Enable the keyboard under **Settings > General > Keyboard > Keyboards** to test the extension on a device or simulator.
 
 ## Principles
