@@ -35,6 +35,20 @@ Tashkeel Kitab is primarily an OpenType font. iOS keyboard extensions cannot cha
 └── Assets/
 ```
 
+## Getting started
+
+Open `TashkeelKitab.xcodeproj` in Xcode 16 or newer. The project contains:
+
+- `App/` — SwiftUI editor and setup experience
+- `Keyboard/` — iOS custom keyboard extension
+- `Shared/` — reusable diacritization and settings code
+- `Assets/` — placeholder app icons and future licensed font assets
+- `Tests/` — XCTest coverage for the shared language engine
+
+The app targets iOS 17 and later. Text processing is local and no network service is used.
+
+Run the app target first, then enable **Tashkeel Kitab** in iOS Settings. The keyboard works as an independent extension and can also be started in the app's setup guide.
+
 ## Planned roles
 
 ### Maintainer
