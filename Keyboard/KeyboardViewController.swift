@@ -72,21 +72,21 @@ final class KeyboardViewController: UIInputViewController {
         row.distribution = .fill
 
         row.addArrangedSubview(makeActionKey("123", width: 0.8) { [weak self] in
-            self?.insertText("?")
+            self?.textDocumentProxy.insertText("?")
         })
         row.addArrangedSubview(makeKey(" "))
         row.addArrangedSubview(makeActionKey("رجوع", width: 0.8) { [weak self] in
-            self?.deleteBackward()
+            self?.textDocumentProxy.deleteBackward()
         })
         row.addArrangedSubview(makeActionKey("إدخال", width: 1.2) { [weak self] in
-            self?.insertText("\n")
+            self?.textDocumentProxy.insertText("\n")
         })
         return row
     }
 
     private func makeKey(_ title: String) -> UIButton {
         makeActionKey(title, width: 1) { [weak self] in
-            self?.insertText(title)
+            self?.textDocumentProxy.insertText(title)
         }
     }
 
