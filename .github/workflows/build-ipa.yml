@@ -1,0 +1,50 @@
+name: Build iOS IPA
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build unsigned iOS app
+    runs-on: macos-15
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Select Xcode
+        run: sudo xcode-select --switch /Applications/Xcode_16.4.app
+
+      - name: Show build environment
+        run: |
+          xcodebuild -version
+          xcodebuild -project TashkeelKitab.xcodeproj -list
+
+      - name: Build app and keyboard extension
+        run: |
+          mkdir -p build
+          xcodebuild build \
+            -project TashkeelKitab.xcodeproj \
+            -target TashkeelKitab \
+            -sdk iphoneos \
+            -configuration Release \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            AD_HOC_CODE_SIGNING_ALLOWED=YES
+
+      - name: Package unsigned IPA
+        run: bash Scripts/package_unsigned_ipa.sh
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: TashkeelKitab-unsigned-ipa
+          path: dist/TashkeelKitab.ipa
+          if-no-files-found: error
+          retention-days: 14

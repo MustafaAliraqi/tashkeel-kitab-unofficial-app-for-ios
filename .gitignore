@@ -61,6 +61,10 @@ fastlane/Preview.html
 fastlane/screenshots/**/*.png
 fastlane/test_output
 
+## Local builds
+build/
+dist/
+
 ## Signing and credentials
 *.p12
 *.mobileprovision
