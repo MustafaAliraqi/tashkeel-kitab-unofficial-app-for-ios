@@ -2,8 +2,7 @@
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-BUILD_DIR="$ROOT_DIR/build/DerivedData/Build/Products/Release-iphoneos"
-APP_PATH="$BUILD_DIR/TashkeelKitab.app"
+APP_PATH="$ROOT_DIR/build/Products/TashkeelKitab.app"
 OUTPUT_DIR="$ROOT_DIR/dist"
 PAYLOAD_DIR="$ROOT_DIR/build/Payload"
 

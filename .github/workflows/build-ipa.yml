@@ -32,7 +32,7 @@ jobs:
             -target TashkeelKitab \
             -sdk iphoneos \
             -configuration Release \
-            -derivedDataPath build/DerivedData \
+            CONFIGURATION_BUILD_DIR="$GITHUB_WORKSPACE/build/Products" \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="" \
