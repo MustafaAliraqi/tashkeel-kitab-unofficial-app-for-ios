@@ -49,6 +49,12 @@ The app targets iOS 17 and later. Text processing is local and no network servic
 
 Run the app target first, then enable **Tashkeel Kitab** in iOS Settings. The keyboard works as an independent extension and can also be started in the app's setup guide.
 
+## GitHub Actions build
+
+Every pull request and manual workflow run builds the iOS app on macOS and uploads an unsigned `TashkeelKitab.ipa` artifact.
+
+Open **Actions > Build iOS IPA** and run it manually, or open/download the artifact from a pull request workflow run. The unsigned IPA is intended for inspection and a later signing/resigning step; installation normally requires signing by Apple Developer provisioning.
+
 ## Planned roles
 
 ### Maintainer
