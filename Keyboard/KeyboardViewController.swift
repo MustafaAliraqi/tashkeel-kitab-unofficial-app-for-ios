@@ -1,111 +1,77 @@
 import UIKit
-import SwiftUI
 
 final class KeyboardViewController: UIInputViewController {
-    private let letters = [
+    // Each row is listed right to left.
+    private let rows = [
+        ["أ", "إ", "آ", "ذ", "لا", "،", ".", "؟"],
         ["ض", "ص", "ث", "ق", "ف", "غ", "ع", "ه", "خ", "ح", "ج", "د"],
         ["ش", "س", "ي", "ب", "ل", "ا", "ت", "ن", "م", "ك", "ط"],
         ["ئ", "ء", "ؤ", "ر", "ى", "ة", "و", "ز", "ظ"]
     ]
 
-    private var suggestionLabel: UILabel!
-    private var suggestionsStack: UIStackView!
+    private let suggestion = UIButton(type: .system)
+    private let globe = UIButton(type: .system)
+    private var pending = ""
+    private var replacement = ""
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        view.backgroundColor = UIColor.systemGroupedBackground
+        suggestion.titleLabel?.font = .systemFont(ofSize: 22)
+        suggestion.titleLabel?.lineBreakMode = .byTruncatingHead
+        suggestion.addAction(UIAction { [weak self] _ in self?.applySuggestion() }, for: .touchUpInside)
+        suggestion.heightAnchor.constraint(equalToConstant: 42).isActive = true
 
-        let suggestion = UILabel()
-        suggestion.text = "اكتب كلمة للحصول على اقتراح"
-        suggestion.textAlignment = .center
-        suggestion.font = .preferredFont(forTextStyle: .footnote)
-        suggestion.textColor = .secondaryLabel
-        suggestion.heightAnchor.constraint(equalToConstant: 38).isActive = true
-        suggestionLabel = suggestion
-
-        let suggestions = UIStackView()
-        suggestions.axis = .horizontal
-        suggestions.distribution = .fillEqually
-        suggestions.spacing = 8
-        suggestions.addArrangedSubview(suggestion)
-        suggestionsStack = suggestions
-
-        let keyboard = UIStackView()
-        keyboard.axis = .vertical
-        keyboard.spacing = 6
-        keyboard.distribution = .fillEqually
-
-        for row in letters {
-            keyboard.addArrangedSubview(makeRow(row))
+        let letterRows = rows.map { letters -> UIStackView in
+            let row = UIStackView(arrangedSubviews: letters.reversed().map { letter in
+                key(letter) { [weak self] in self?.type(letter) }
+            })
+            row.spacing = 4
+            row.distribution = .fillEqually
+            return row
         }
-        keyboard.addArrangedSubview(makeBottomRow())
 
-        let main = UIStackView(arrangedSubviews: [suggestions, keyboard])
+        globe.setImage(UIImage(systemName: "globe"), for: .normal)
+        globe.addTarget(self, action: #selector(handleInputModeList(from:with:)), for: .allTouchEvents)
+        let delete = key("⌫") { [weak self] in
+            self?.textDocumentProxy.deleteBackward()
+            self?.updateSuggestion()
+        }
+        let space = key("مسافة") { [weak self] in self?.type(" ") }
+        let enter = key("إدخال") { [weak self] in self?.type("\n") }
+        for (button, width) in [(globe, 44.0), (delete, 56.0), (enter, 72.0)] {
+            let constraint = button.widthAnchor.constraint(equalToConstant: width)
+            constraint.priority = UILayoutPriority(999)
+            constraint.isActive = true
+        }
+        let bottom = UIStackView(arrangedSubviews: [globe, delete, space, enter])
+        bottom.spacing = 6
+
+        let keys = UIStackView(arrangedSubviews: letterRows + [bottom])
+        keys.axis = .vertical
+        keys.spacing = 6
+        keys.distribution = .fillEqually
+
+        let main = UIStackView(arrangedSubviews: [suggestion, keys])
         main.axis = .vertical
         main.spacing = 6
         main.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(main)
 
+        let height = view.heightAnchor.constraint(equalToConstant: 300)
+        height.priority = UILayoutPriority(999)
         NSLayoutConstraint.activate([
-            main.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor, constant: 6),
-            main.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor, constant: -6),
-            main.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 6),
-            main.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -6)
+            height,
+            main.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 4),
+            main.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -4),
+            main.topAnchor.constraint(equalTo: view.topAnchor, constant: 4),
+            main.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -4)
         ])
+        updateSuggestion()
     }
 
-    private func makeRow(_ letters: [String]) -> UIStackView {
-        let row = UIStackView()
-        row.axis = .horizontal
-        row.spacing = 4
-        row.distribution = .fillEqually
-        for letter in letters.reversed() {
-            row.addArrangedSubview(makeKey(letter))
-        }
-        return row
-    }
-
-    private func makeBottomRow() -> UIStackView {
-        let row = UIStackView()
-        row.axis = .horizontal
-        row.spacing = 6
-        row.distribution = .fill
-
-        row.addArrangedSubview(makeActionKey("123", width: 0.8) { [weak self] in
-            self?.textDocumentProxy.insertText("?")
-        })
-        row.addArrangedSubview(makeKey(" "))
-        row.addArrangedSubview(makeActionKey("رجوع", width: 0.8) { [weak self] in
-            self?.textDocumentProxy.deleteBackward()
-        })
-        row.addArrangedSubview(makeActionKey("إدخال", width: 1.2) { [weak self] in
-            self?.textDocumentProxy.insertText("\n")
-        })
-        return row
-    }
-
-    private func makeKey(_ title: String) -> UIButton {
-        makeActionKey(title, width: 1) { [weak self] in
-            self?.textDocumentProxy.insertText(title)
-        }
-    }
-
-    private func makeActionKey(_ title: String, width: CGFloat, action: @escaping () -> Void) -> UIButton {
-        let button = UIButton(type: .system)
-        button.setTitle(title, for: .normal)
-        button.titleLabel?.font = title.count == 1 ? .systemFont(ofSize: 20, weight: .medium) : .systemFont(ofSize: 14)
-        button.backgroundColor = title == " " ? UIColor.secondarySystemGroupedBackground : UIColor.systemBackground
-        button.setTitleColor(.label, for: .normal)
-        button.layer.cornerRadius = 6
-        button.layer.shadowColor = UIColor.black.withAlphaComponent(0.15).cgColor
-        button.layer.shadowOpacity = 1
-        button.layer.shadowRadius = 0.5
-        button.layer.shadowOffset = CGSize(width: 0, height: 1)
-        button.widthAnchor.constraint(greaterThanOrEqualToConstant: 44 * width).isActive = true
-
-        let handler = UIAction { _ in action() }
-        button.addAction(handler, for: .touchUpInside)
-        return button
+    override func viewWillLayoutSubviews() {
+        super.viewWillLayoutSubviews()
+        globe.isHidden = !needsInputModeSwitchKey
     }
 
     override func textDidChange(_ textInput: UITextInput?) {
@@ -113,38 +79,39 @@ final class KeyboardViewController: UIInputViewController {
         updateSuggestion()
     }
 
-    private func updateSuggestion() {
-        guard let context = textDocumentProxy.documentContextBeforeInput else {
-            suggestionLabel.text = "اكتب كلمة للحصول على اقتراح"
-            return
-        }
-
-        let word = context.split(whereSeparator: { $0.isWhitespace || $0.isPunctuation }).last.map(String.init) ?? ""
-        guard !word.isEmpty else {
-            suggestionLabel.text = "اكتب كلمة للحصول على اقتراح"
-            return
-        }
-
-        let mode = AppSettings.shared.mode
-        let output = TashkeelService.diacritize(word, mode: mode)
-        suggestionLabel.text = output == word ? "كلمة جديدة: \(word)" : output
-
-        suggestionsStack.arrangedSubviews.dropFirst().forEach { $0.removeFromSuperview() }
-        suggestionLabel.isHidden = false
-        suggestionLabel.isUserInteractionEnabled = true
-        suggestionLabel.textAlignment = .center
-        suggestionLabel.gestureRecognizers?.forEach { suggestionLabel.removeGestureRecognizer($0) }
-        suggestionLabel.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(applySuggestion)))
+    private func key(_ title: String, action: @escaping () -> Void) -> UIButton {
+        let button = UIButton(type: .system)
+        button.setTitle(title, for: .normal)
+        button.setTitleColor(.label, for: .normal)
+        button.titleLabel?.font = .systemFont(ofSize: title.count <= 2 ? 21 : 15)
+        button.backgroundColor = .secondarySystemGroupedBackground
+        button.layer.cornerRadius = 6
+        button.addAction(UIAction { _ in action() }, for: .touchUpInside)
+        return button
     }
 
-    @objc private func applySuggestion() {
-        guard let context = textDocumentProxy.documentContextBeforeInput else { return }
-        let word = context.split(whereSeparator: { $0.isWhitespace || $0.isPunctuation }).last.map(String.init) ?? ""
-        guard !word.isEmpty else { return }
+    private func type(_ text: String) {
+        textDocumentProxy.insertText(text)
+        updateSuggestion()
+    }
 
-        let mode = AppSettings.shared.mode
-        let output = TashkeelService.diacritize(word, mode: mode)
-        for _ in word { textDocumentProxy.deleteBackward() }
-        textDocumentProxy.insertText(output)
+    private func updateSuggestion() {
+        let context = textDocumentProxy.documentContextBeforeInput ?? ""
+        let line = context.components(separatedBy: "\n").last ?? ""
+        let words = line.components(separatedBy: " ")
+        let marked = TashkeelService.diacritize(line, mode: AppSettings.shared.mode).components(separatedBy: " ")
+        // Only rewrite the words after the last one that already carries harakat.
+        let start = words.lastIndex { $0.rangeOfCharacter(from: TashkeelService.harakat) != nil }.map { $0 + 1 } ?? 0
+        pending = words[start...].joined(separator: " ")
+        replacement = marked[start...].joined(separator: " ")
+        let ready = !pending.isEmpty && pending != replacement
+        suggestion.setTitle(ready ? replacement : "اكتب ثم اضغط هنا للتشكيل", for: .normal)
+        suggestion.isEnabled = ready
+    }
+
+    private func applySuggestion() {
+        for _ in pending { textDocumentProxy.deleteBackward() }
+        textDocumentProxy.insertText(replacement)
+        updateSuggestion()
     }
 }
